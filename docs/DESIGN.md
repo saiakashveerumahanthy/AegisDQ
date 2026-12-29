@@ -19,7 +19,7 @@ Failed Dagster run -> failure sensor -> `POST /api/v1/incidents` -> LangGraph ag
 | 2 | Raw Soda checks only warn; checks on built tables block | A healed model must work while raw data stays changed |
 | 3 | The raw schema contract is generated from the last good snapshot | It updates itself once a change has been healed |
 | 4 | Sandbox builds `+model+`, not only `+model` | Tables that depend on the fix are tested too |
-| 5 | Sandbox also checks lost rows, changed columns and changed values | `where false` or a wrong column would pass plain dbt tests |
+| 5 | Sandbox also checks lost rows, changed columns and changed values | A fix that silently drops cancelled orders, or maps the wrong column, passes plain dbt tests |
 | 6 | A rule-based drafter works without a key; Groq is used when `GROQ_API_KEY` is set | Free, and usable offline |
 | 7 | The dbt project runs from a separate runtime Git repo | Fix branches never touch this source repo |
 | 8 | Backfill is started by a Dagster sensor with `run_key = patch_id` | Dagster launches one run per key, so repeats are harmless |

@@ -84,14 +84,14 @@ def test_bad_fixes_are_caught_and_fed_back(break_shop, healthy):
     """Each of these would pass dbt's own tests, or is unsafe."""
     event = break_shop("rename")
     source = "{{ source('raw', 'orders') }}"
-    drops_rows = lambda sql: sql.replace(f"* from {source}", f"* rename (order_total as amount) from {source} where false")
+    drops_rows = lambda sql: sql.replace(f"* from {source}", f"* rename (order_total as amount) from {source} where status <> 'cancelled'")
     wrong_values = lambda sql: sql.replace(f"* from {source}", f"*, customer_id as amount from {source}")
     unsafe = lambda sql: "drop table raw.orders"
     drafter = Scripted(drops_rows, wrong_values, unsafe)
     outcome = heal(healthy, event, [drafter] * 3)
     assert not outcome.fixed
     problems = [" ".join(a.problems) for a in outcome.attempts]
-    assert "400 rows" in problems[0]
+    assert "loses" in problems[0] and "rows of orders" in problems[0]
     assert "values" in problems[1]
     assert "SELECT" in problems[2]
     assert [len(f) for f in drafter.feedback] == [0, 1, 2]

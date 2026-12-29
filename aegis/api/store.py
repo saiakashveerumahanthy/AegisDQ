@@ -114,7 +114,8 @@ class Store:
                      "READY" if a.passed else "FAILED", Jsonb(a.problems), box.tests_passed if box else 0,
                      box.rows_left_out if box else 0, box.seconds if box else 0, box.branch if box else "",
                      box.commit_sha if box else "", a.tokens_in, a.tokens_out, cost(a)])
-            conn.execute("update incidents set status = %s, root_cause = %s, failure_reason = %s where incident_id = %s",
+            conn.execute("update incidents set status = %s, root_cause = %s, failure_reason = %s"
+                         " where incident_id = %s and status = 'DIAGNOSING'",
                          [status, root_cause or None, failure_reason or None, incident_id])
             self._audit(conn, incident_id, "fix_ready" if fixed else "needs_human", detail={"reason": failure_reason})
 
@@ -140,6 +141,15 @@ class Store:
             conn.execute("update incidents set status = 'REJECTED', failure_reason = %s where incident_id = %s", [reason, incident_id])
             self._audit(conn, incident_id, "rejected", actor, {"reason": reason})
             return self._incident(conn, incident_id)
+
+    def close_open(self, reason: str) -> int:
+        """Close every open incident, used when the demo is reset."""
+        with self._connect() as conn:
+            rows = conn.execute(f"update incidents set status = 'REJECTED', failure_reason = %s where {_IS_OPEN}"
+                                " returning incident_id", [reason]).fetchall()
+            for row in rows:
+                self._audit(conn, row["incident_id"], "closed", detail={"reason": reason})
+            return len(rows)
 
     def pending_backfills(self) -> list[dict]:
         with self._connect() as conn:
