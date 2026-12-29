@@ -1,0 +1,19 @@
+name: aegisdq
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: aegis
+      POSTGRES_PASSWORD: ${AEGIS_DB_PASSWORD:-aegis-local}
+      POSTGRES_DB: source_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports: ["127.0.0.1:5440:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aegis -d source_db"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  pgdata:
