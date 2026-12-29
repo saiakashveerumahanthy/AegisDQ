@@ -14,7 +14,10 @@ def _create_databases(settings: Settings, names: list[str]) -> None:
     with psycopg.connect(settings.postgres_url("postgres"), autocommit=True) as conn:
         for name in names:
             if not conn.execute("select 1 from pg_database where datname = %s", [name]).fetchone():
-                conn.execute(sql.SQL("create database {}").format(sql.Identifier(name)))
+                try:
+                    conn.execute(sql.SQL("create database {}").format(sql.Identifier(name)))
+                except (psycopg.errors.DuplicateDatabase, psycopg.errors.UniqueViolation):
+                    pass  # another setup created it at the same moment
 
 
 def _source_is_empty(settings: Settings) -> bool:
@@ -24,7 +27,7 @@ def _source_is_empty(settings: Settings) -> bool:
 
 def prepare(settings: Settings, customers: int = 500, orders: int = 5000) -> None:
     """Safe to run on every start: anything that already exists is left alone."""
-    _create_databases(settings, [settings.source_db, settings.meta_db])
+    _create_databases(settings, [settings.source_db, settings.meta_db, "dagster"])
     lake = open_lake(settings.lake_url, settings)
     if isinstance(lake, S3Lake):
         lake.create_bucket()

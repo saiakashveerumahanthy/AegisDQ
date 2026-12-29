@@ -1,19 +1,102 @@
 name: aegisdq
 
+# Every port is open to this computer only (127.0.0.1).
+x-app: &app
+  image: aegisdq-app:local
+  restart: unless-stopped
+  volumes: [data:/data]
+  environment: &env
+    AEGIS_DB_HOST: postgres
+    AEGIS_DB_PORT: 5432
+    AEGIS_DB_PASSWORD: ${AEGIS_DB_PASSWORD:-aegis-local}
+    AEGIS_S3_ENDPOINT: http://minio:9000
+    AEGIS_S3_SECRET_KEY: ${AEGIS_S3_SECRET_KEY:-aegis-local}
+    AEGIS_API_URL: http://aegis-api:8000
+    AEGIS_DAGSTER_HOST: dagster-webserver
+    AEGIS_DAGSTER_PORT: 3000
+
 services:
   postgres:
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: aegis
       POSTGRES_PASSWORD: ${AEGIS_DB_PASSWORD:-aegis-local}
       POSTGRES_DB: source_db
-    volumes:
-      - pgdata:/var/lib/postgresql/data
+    volumes: [pgdata:/var/lib/postgresql/data]
     ports: ["127.0.0.1:5440:5432"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U aegis -d source_db"]
       interval: 3s
       retries: 20
 
+  minio:
+    image: aegisdq-minio:local
+    build: docker/minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: aegis
+      MINIO_ROOT_PASSWORD: ${AEGIS_S3_SECRET_KEY:-aegis-local}
+    volumes: [lake:/data]
+    ports: ["127.0.0.1:9100:9000", "127.0.0.1:9101:9001"]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 3s
+      retries: 20
+
+  # Runs once: creates databases, the storage bucket, shop data and the live dbt repository.
+  setup:
+    <<: *app
+    build: .
+    restart: "no"
+    command: python -m aegis.cli init
+    depends_on:
+      postgres: {condition: service_healthy}
+      minio: {condition: service_healthy}
+
+  aegis-api:
+    <<: *app
+    command: uvicorn --factory aegis.api.app:create_app --host 0.0.0.0 --port 8000
+    environment:
+      <<: *env
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
+    ports: ["127.0.0.1:8100:8000"]
+    depends_on:
+      setup: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:8000/health"]
+      interval: 3s
+      retries: 40
+
+  dagster-webserver:
+    <<: *app
+    command: dagster-webserver -h 0.0.0.0 -p 3000 -m aegis.pipeline.workspace
+    ports: ["127.0.0.1:3300:3000"]
+    depends_on:
+      setup: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:3000/server_info"]
+      interval: 3s
+      retries: 40
+
+  dagster-daemon:
+    <<: *app
+    command: dagster-daemon run -m aegis.pipeline.workspace
+    depends_on:
+      dagster-webserver: {condition: service_healthy}  # it creates Dagster's tables first
+      aegis-api: {condition: service_healthy}
+
+  aegis-ui:
+    <<: *app
+    command: streamlit run aegis/ui/app.py --server.address 0.0.0.0 --server.port 8501 --server.headless true --browser.gatherUsageStats false
+    ports: ["127.0.0.1:8601:8501"]
+    depends_on:
+      aegis-api: {condition: service_healthy}
+
 volumes:
   pgdata:
+  data:
+  lake:
