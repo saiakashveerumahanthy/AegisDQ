@@ -1,0 +1,28 @@
+dataset: warehouse/marts/fct_orders
+columns:
+  - name: order_id
+    data_type: integer
+    checks:
+      - missing: {}
+      - duplicate: {}
+  - name: customer_id
+    data_type: integer
+  - name: status
+    data_type: varchar
+  - name: ordered_at
+    data_type: timestamp
+  - name: order_amount
+    data_type: decimal
+    checks:
+      - missing: {}
+  - name: paid_amount
+    data_type: decimal
+    checks:
+      - missing: {}
+  - name: payment_count
+    data_type: bigint
+  - name: is_fully_paid
+    data_type: boolean
+checks:
+  - schema: {}
+  - row_count: {}

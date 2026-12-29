@@ -1,0 +1,14 @@
+name: aegis_shop
+version: "1.0.0"
+profile: aegis_shop
+model-paths: ["models"]
+macro-paths: ["macros"]
+flags:
+  send_anonymous_usage_stats: false
+models:
+  aegis_shop:
+    +materialized: table
+    staging:
+      +schema: staging
+    marts:
+      +schema: marts

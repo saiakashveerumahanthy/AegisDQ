@@ -1,0 +1,14 @@
+dataset: warehouse/raw/payments
+columns:
+  - name: payment_id
+    checks:
+      - missing: {}
+      - duplicate: {}
+  - name: amount
+    checks:
+      - missing:
+          threshold:
+            metric: percent
+            must_be_less_than: 5
+checks:
+  - row_count: {}

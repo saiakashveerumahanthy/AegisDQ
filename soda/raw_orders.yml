@@ -1,0 +1,11 @@
+dataset: warehouse/raw/orders
+columns:
+  - name: order_id
+    checks:
+      - missing: {}
+      - duplicate: {}
+  - name: customer_id
+    checks:
+      - missing: {}
+checks:
+  - row_count: {}

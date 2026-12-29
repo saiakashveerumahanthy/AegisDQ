@@ -1,0 +1,14 @@
+dataset: warehouse/marts/dim_customers
+columns:
+  - name: customer_id
+    checks:
+      - missing: {}
+      - duplicate: {}
+  - name: signup_date
+    checks:
+      - missing: {}
+  - name: lifetime_value
+    checks:
+      - missing: {}
+checks:
+  - row_count: {}
