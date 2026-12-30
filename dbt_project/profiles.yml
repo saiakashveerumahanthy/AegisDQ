@@ -1,0 +1,10 @@
+aegis_shop:
+  target: warehouse
+  outputs:
+    warehouse:
+      type: duckdb
+      path: "{{ env_var('AEGIS_DUCKDB_PATH', 'warehouse.duckdb') }}"
+      threads: 1
+      settings:
+        # Models may only use tables inside the warehouse: no files, no internet.
+        enable_external_access: false

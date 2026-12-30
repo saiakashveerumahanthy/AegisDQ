@@ -1,0 +1,11 @@
+dataset: warehouse/raw/customers
+columns:
+  - name: customer_id
+    checks:
+      - missing: {}
+      - duplicate: {}
+  - name: signup_date
+    checks:
+      - missing: {}
+checks:
+  - row_count: {}

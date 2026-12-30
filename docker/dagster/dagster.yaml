@@ -1,0 +1,21 @@
+storage:
+  postgres:
+    postgres_db:
+      hostname: {env: AEGIS_DB_HOST}
+      port: 5432
+      username: aegis
+      password: {env: AEGIS_DB_PASSWORD}
+      db_name: dagster
+
+# DuckDB accepts one writer at a time.
+concurrency:
+  runs:
+    max_concurrent_runs: 1
+
+local_artifact_storage:
+  module: dagster._core.storage.root
+  class: LocalArtifactStorage
+  config: {base_dir: /data/dagster}
+
+telemetry:
+  enabled: false

@@ -1,0 +1,9 @@
+*
+!requirements.lock.txt
+!aegis
+!dbt_project
+!soda
+!docker/dagster
+**/__pycache__
+**/target
+**/logs
