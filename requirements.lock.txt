@@ -7,8 +7,6 @@ agate==1.9.1
     #   dbt-core
 alembic==1.20.1
     # via dagster
-altair==6.4.0
-    # via streamlit
 annotated-doc==0.0.7
     # via
     #   fastapi
@@ -28,7 +26,6 @@ anyio==4.16.0
     #   mcp
     #   sse-starlette
     #   starlette
-    #   streamlit
     #   watchfiles
 attrs==26.1.0
     # via
@@ -61,7 +58,6 @@ click==8.5.1
     #   dagster
     #   dagster-webserver
     #   dbt-core
-    #   streamlit
     #   uvicorn
 colorama==0.4.6
     # via
@@ -203,17 +199,13 @@ isodate==0.7.2
     # via
     #   agate
     #   dbt-common
-itsdangerous==2.2.0
-    # via streamlit
 jinja2==3.1.6
     # via
-    #   altair
     #   dagster
     #   dagster-dbt
     #   dbt-common
     #   dbt-core
     #   metricflow
-    #   pydeck
 jmespath==1.1.0
     # via
     #   boto3
@@ -226,7 +218,6 @@ jsonpointer==3.13
     #   langchain-core
 jsonschema==4.26.0
     # via
-    #   altair
     #   dbt-common
     #   dbt-core
     #   mcp
@@ -292,17 +283,10 @@ msgpack==1.2.4
     # via mashumaro
 multidict==7.3.0
     # via yarl
-narwhals==2.31.0
-    # via altair
 networkx==3.7
     # via
     #   dagster-dbt
     #   dbt-core
-numpy==2.6.0
-    # via
-    #   pandas
-    #   pydeck
-    #   streamlit
 opentelemetry-api==1.46.2
     # via
     #   dbt-common
@@ -342,7 +326,6 @@ ormsgpack==1.13.1
     # via langgraph-checkpoint
 packaging==26.4
     # via
-    #   altair
     #   dagster-dbt
     #   dagster-shared
     #   dbt-core
@@ -350,9 +333,6 @@ packaging==26.4
     #   langfuse
     #   langsmith
     #   pytest
-    #   streamlit
-pandas==3.1.2
-    # via streamlit
 parsedatetime==2.8
     # via agate
 pathlib-abc==0.5.2
@@ -361,8 +341,6 @@ pathspec==1.0.4
     # via
     #   dbt-common
     #   dbt-core
-pillow==13.0.0
-    # via streamlit
 platformdirs==4.16.0
     # via dagster-shared
 pluggy==1.7.0
@@ -383,7 +361,6 @@ protobuf==6.33.6
     #   googleapis-common-protos
     #   grpcio-health-checking
     #   opentelemetry-proto
-    #   streamlit
 psutil==7.2.2 ; sys_platform == 'win32'
     # via dagster
 psycopg==3.3.11
@@ -393,9 +370,7 @@ psycopg-binary==3.3.11 ; implementation_name != 'pypy'
 psycopg2-binary==2.9.13
     # via dagster-postgres
 pyarrow==26.0.1
-    # via
-    #   -r requirements.txt
-    #   streamlit
+    # via -r requirements.txt
 pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
     # via cffi
 pydantic==2.14.4
@@ -420,8 +395,6 @@ pydantic-core==2.50.5
     # via pydantic
 pydantic-settings==2.16.4
     # via -r requirements.txt
-pydeck==0.9.4
-    # via streamlit
 pygments==2.21.1
     # via
     #   pytest
@@ -443,7 +416,6 @@ python-dateutil==2.9.0.post0
     #   dbt-common
     #   graphene
     #   metricflow
-    #   pandas
 python-dotenv==1.2.5
     # via
     #   dagster
@@ -452,9 +424,7 @@ python-dotenv==1.2.5
     #   soda-core
     #   uvicorn
 python-multipart==0.0.37
-    # via
-    #   mcp
-    #   streamlit
+    # via mcp
 python-slugify==10.0.1
     # via agate
 pytimeparse==1.1.10
@@ -497,7 +467,6 @@ requests==2.33.1
     #   requests-toolbelt
     #   snowplow-tracker
     #   soda-core
-    #   streamlit
 requests-toolbelt==1.0.0
     # via
     #   gql
@@ -559,9 +528,6 @@ starlette==1.11.2
     #   fastapi
     #   mcp
     #   sse-starlette
-    #   streamlit
-streamlit==1.69.0
-    # via -r requirements.txt
 structlog==26.1.0
     # via dagster
 tabulate==0.10.0
@@ -590,7 +556,6 @@ typer==0.31.0
 typing-extensions==4.16.0
     # via
     #   alembic
-    #   altair
     #   anyio
     #   dagster-shared
     #   dbt-adapters
@@ -621,7 +586,6 @@ typing-extensions==4.16.0
     #   snowplow-tracker
     #   sqlalchemy
     #   starlette
-    #   streamlit
     #   typing-inspection
 typing-inspection==0.4.5
     # via
@@ -634,7 +598,6 @@ tzdata==2026.6
     #   agate
     #   dagster
     #   faker
-    #   pandas
     #   psycopg
 universal-pathlib==0.3.11
     # via dagster
@@ -651,13 +614,10 @@ uvicorn==0.58.0
     #   -r requirements.txt
     #   dagster-webserver
     #   mcp
-    #   streamlit
 uvloop==0.24.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
     # via uvicorn
 watchdog==6.0.0
-    # via
-    #   dagster
-    #   streamlit
+    # via dagster
 watchfiles==1.3.0
     # via uvicorn
 wcwidth==0.9.6
@@ -666,7 +626,6 @@ websockets==17.4
     # via
     #   langgraph-sdk
     #   langsmith
-    #   streamlit
     #   uvicorn
 wrapt==2.5.2
     # via langfuse

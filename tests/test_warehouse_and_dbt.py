@@ -1,3 +1,8 @@
+import subprocess
+import sys
+import threading
+import time
+
 import duckdb
 import pytest
 
@@ -123,3 +128,25 @@ def test_conflicting_merge_is_refused_and_leaves_main_clean(healthy, tmp_path):
     with pytest.raises(MergeConflict):
         repo.merge("aegis/fix-2", "two")
     assert repo.read(model) == "select 1\n"
+
+
+def test_dbt_waits_while_someone_reads_the_warehouse(healthy, tmp_path):
+    """The control panel counts rows while the pipeline runs. That must never fail a run."""
+    hold = "import duckdb, sys, time; con = duckdb.connect(sys.argv[1], read_only=True); print('ready', flush=True); time.sleep(600)"
+    reader = subprocess.Popen([sys.executable, "-c", hold, str(healthy.warehouse_path)], stdout=subprocess.PIPE, text=True)
+    target = tmp_path / "target"
+
+    def leave_after_dbt_tried_to_open_it():
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline and not (target / "manifest.json").exists():
+            time.sleep(0.1)
+        time.sleep(3)  # dbt opens the warehouse right after writing its manifest
+        reader.kill()
+
+    try:
+        assert reader.stdout.readline().strip() == "ready"
+        threading.Thread(target=leave_after_dbt_tried_to_open_it, daemon=True).start()
+        result = run_build(healthy.dbt_repo, healthy.warehouse_path, target)
+    finally:
+        reader.kill()
+    assert result.ok, result.summary()

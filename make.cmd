@@ -5,7 +5,7 @@ cd /d "%~dp0"
 set CLI=docker compose exec -T aegis-api python -m aegis.cli
 set PY=%USERPROFILE%\.venvs\aegisdq\Scripts\python.exe
 set T=%~1
-if "%T%"=="up" (docker compose up -d --build --wait minio postgres aegis-api dagster-webserver && docker compose up -d & goto :end)
+if "%T%"=="up" (docker compose up -d --build --wait --remove-orphans minio postgres aegis-api dagster-webserver && docker compose up -d --remove-orphans & goto :end)
 if "%T%"=="down" (docker compose stop & goto :end)
 if "%T%"=="run" (%CLI% run & goto :end)
 if "%T%"=="status" (%CLI% status & goto :end)

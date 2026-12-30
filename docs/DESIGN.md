@@ -25,7 +25,10 @@ Failed Dagster run -> failure sensor -> `POST /api/v1/incidents` -> LangGraph ag
 | 8 | Backfill is started by a Dagster sensor with `run_key = patch_id` | Dagster launches one run per key, so repeats are harmless |
 | 9 | Null and duplicate rows go to `quarantine.dead_letter_rows` | Missing values cannot be invented; nothing disappears silently |
 | 10 | Tool samples mask personal columns | Samples may be sent to an outside LLM |
-| 11 | All usage reporting by dbt, Dagster, Soda and Streamlit is off | Project details stay on this machine |
+| 11 | All usage reporting by dbt, Dagster and Soda is off | Project details stay on this machine |
+| 12 | The control panel is one plain HTML, CSS and JavaScript page served by the API, not Streamlit | It can show the repair live, needs no build step, and removes eight packages and one container |
+| 13 | The panel's demo buttons run the same commands as the terminal, in a separate process | One code path, and the API never holds the warehouse open for writing |
+| 14 | dbt waits up to 31 seconds for the warehouse, and the panel counts rows only after the file changed | Someone looking at the panel must never make a pipeline run fail |
 
 ## Fixed failure modes
 | Command | Change in Postgres | Error type | Fix |
@@ -44,6 +47,6 @@ Failed Dagster run -> failure sensor -> `POST /api/v1/incidents` -> LangGraph ag
 6. Git repo wrapper, SQL safety validator
 7. MCP tools, drafters, sandbox, LangGraph agent
 8. Incident store, API, metrics
-9. Streamlit panel
+9. Control panel
 10. Docker Compose, Makefile, end-to-end tests, live timing
 11. Plain-language diagrams, README, review

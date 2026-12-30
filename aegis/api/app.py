@@ -2,20 +2,28 @@
 
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Literal
 from uuid import UUID
 
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from aegis.agent.drafters import Drafter
+from aegis.api.demo import Demo, run_command
 from aegis.api.service import Service
 from aegis.api.store import NotFound, WrongState
 from aegis.config import Settings
 from aegis.contracts import IncidentEvent
 from aegis.repo import MergeConflict
+from aegis.source.chaos import MODES
 from aegis.tools import build_mcp_server
+from aegis.ui.story import tell
+
+PAGE = Path(__file__).resolve().parents[1] / "ui" / "static"
 
 
 class Decision(BaseModel):
@@ -28,10 +36,23 @@ class BackfillResult(BaseModel):
     detail: str = Field("", max_length=5000)
 
 
-def create_app(settings: Settings | None = None, drafters: list[Drafter] | None = None, start_worker: bool = True) -> FastAPI:
+class DemoAction(BaseModel):
+    action: Literal["break", "run", "reset"]
+    mode: Literal[tuple(MODES)] | None = None
+
+    @model_validator(mode="after")
+    def _break_needs_a_mode(self):
+        if (self.action == "break") != (self.mode is not None):
+            raise ValueError("'break' needs a mode, the other actions must not have one")
+        return self
+
+
+def create_app(settings: Settings | None = None, drafters: list[Drafter] | None = None, start_worker: bool = True,
+               demo_command=run_command) -> FastAPI:
     logging.basicConfig(level=logging.INFO)
     settings = settings or Settings()
     service = Service(settings, drafters)
+    demo = Demo(settings, service.store, demo_command)
     mcp = build_mcp_server(settings)
     mcp_app = mcp.streamable_http_app(stateless_http=True, json_response=True)
 
@@ -43,7 +64,7 @@ def create_app(settings: Settings | None = None, drafters: list[Drafter] | None 
         service.stop()
 
     app = FastAPI(title="AegisDQ", lifespan=lifespan)
-    app.state.service = service
+    app.state.service, app.state.demo = service, demo
 
     @app.exception_handler(NotFound)
     def not_found(_: Request, error: NotFound):
@@ -90,6 +111,32 @@ def create_app(settings: Settings | None = None, drafters: list[Drafter] | None 
     def pipeline() -> dict:
         return service.pipeline_status()
 
+    @app.get("/api/v1/story")
+    def story(incident_id: UUID | None = None) -> dict:
+        """What the page shows: the demo action under way, the chosen or open incident, and all past ones."""
+        now, history = demo.state(), service.store.list_incidents()
+        live = next((i["incident_id"] for i in history if i["status"] in ("OPEN", "DIAGNOSING", "AWAITING_APPROVAL", "APPROVED")), None)
+        if now["phase"] in ("breaking", "running") and not live:
+            told = tell(None, now)
+        else:
+            chosen = incident_id or live
+            told = tell(service.store.detail(chosen), now) if chosen else None
+        return {"demo": now, "live_id": live, "story": told, "history": history}
+
+    @app.get("/api/v1/demo")
+    def demo_choices() -> dict:
+        return {"available": demo.available()}
+
+    @app.post("/api/v1/demo", status_code=202)
+    def demo_start(request: DemoAction) -> dict:
+        demo.start(request.action, request.mode)
+        return demo.state()
+
+    @app.get("/", include_in_schema=False)
+    def page() -> FileResponse:
+        return FileResponse(PAGE / "index.html", headers={
+            "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'", "Cache-Control": "no-cache"})
+
     @app.get("/metrics")
     def metrics() -> Response:
         return Response(generate_latest(service.metrics.registry), media_type=CONTENT_TYPE_LATEST)
@@ -98,5 +145,6 @@ def create_app(settings: Settings | None = None, drafters: list[Drafter] | None 
     def health() -> dict:
         return {"status": "ok"}
 
+    app.mount("/static", StaticFiles(directory=PAGE))
     app.mount("/", mcp_app)  # serves /mcp
     return app

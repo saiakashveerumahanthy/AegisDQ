@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AegisDQ</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v9c0 7 5 12 12 14 7-2 12-7 12-14V7z' fill='%230d6c74'/%3E%3Cpath d='m10 16 4 4 8-8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <button id="home" class="brand" type="button">AegisDQ</button>
+  <p id="health" class="health" data-tone="quiet">Connecting</p>
+  <button id="reset" class="plain" type="button">Start fresh</button>
+</header>
+
+<main>
+  <p id="notice" class="notice" role="alert" hidden></p>
+
+  <section class="hero" aria-live="polite">
+    <div>
+      <h1 id="headline">Loading</h1>
+      <p id="summary"></p>
+    </div>
+    <p id="clock" class="clock" aria-live="off" hidden><span id="seconds"></span> <small id="since"></small></p>
+  </section>
+
+  <section id="line" class="line" aria-label="The data pipeline" data-phase="calm">
+    <div class="station" data-at="shop"><h2>Shop</h2><p id="at-shop"></p></div>
+    <div class="link" data-link="1"></div>
+    <div class="station" data-at="raw"><h2>Raw copy</h2><p id="at-raw"></p></div>
+    <div class="link" data-link="2"></div>
+    <div class="station" data-at="clean"><h2>Clean tables</h2><p id="at-clean"></p></div>
+    <div class="link" data-link="3"></div>
+    <div class="station" data-at="reports"><h2>Reports</h2><p id="at-reports"></p></div>
+    <div class="bench" id="bench"><h2>Private copy</h2><p id="at-bench"></p></div>
+  </section>
+
+  <section id="story" class="story" hidden>
+    <ol id="steps" class="steps"></ol>
+    <div class="detail">
+      <form id="decide" class="decide" hidden>
+        <h2>Should this repair go live?</h2>
+        <p id="decide-text"></p>
+        <label>Your name <input id="name" maxlength="100" autocomplete="name" placeholder="local user"></label>
+        <div class="buttons">
+          <button class="main" type="submit">Approve the repair</button>
+          <button id="reject" class="plain" type="button">Reject</button>
+        </div>
+      </form>
+      <dl id="results" class="results" hidden></dl>
+      <section id="wrong"><h2 id="wrong-title">What went wrong</h2><p id="cause"></p><p id="example" class="change"></p><p id="failure" class="failure" hidden></p></section>
+      <details id="code"><summary>See the repair as code</summary><div class="scroll"><table class="diff"><thead><tr><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody id="diff"></tbody></table></div></details>
+      <details id="technical"><summary>See the original error</summary><pre id="error"></pre><pre id="check"></pre></details>
+    </div>
+  </section>
+
+  <section id="breaks">
+    <h2 id="breaks-title">Break something</h2>
+    <p id="breaks-text">Pick a problem that happens in real companies. AegisDQ gets no hint about which one you chose.</p>
+    <div id="cards" class="cards"></div>
+  </section>
+
+  <section id="past" hidden>
+    <h2>Past problems</h2>
+    <div class="scroll"><table class="past">
+      <thead><tr><th scope="col">When</th><th scope="col">What went wrong</th><th scope="col">How it ended</th><th scope="col" class="number">AegisDQ worked</th><th><span class="hidden">Open</span></th></tr></thead>
+      <tbody id="past-rows"></tbody>
+    </table></div>
+  </section>
+</main>
+<footer>For engineers: <a href="http://127.0.0.1:3300" target="_blank" rel="noopener">Dagster</a> <a href="/docs" target="_blank">API</a> <a href="/metrics" target="_blank">Metrics</a></footer>
+</body>
+</html>
