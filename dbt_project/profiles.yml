@@ -5,6 +5,9 @@ aegis_shop:
       type: duckdb
       path: "{{ env_var('AEGIS_DUCKDB_PATH', 'warehouse.duckdb') }}"
       threads: 1
+      retries:
+        # Someone may be reading the warehouse. Wait 1, 2, 4, 8 and 16 seconds before giving up.
+        connect_attempts: 5
       settings:
         # Models may only use tables inside the warehouse: no files, no internet.
         enable_external_access: false

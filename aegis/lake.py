@@ -1,6 +1,7 @@
 """File storage for Parquet files and warehouse snapshots: MinIO/S3, or a folder for tests."""
 
 import shutil
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Protocol
 from urllib.parse import urlparse
@@ -13,6 +14,7 @@ class Lake(Protocol):
     def upload(self, source: Path, key: str) -> None: ...
     def download(self, key: str, target: Path) -> None: ...
     def exists(self, key: str) -> bool: ...
+    def modified(self, key: str) -> datetime | None: ...
 
 
 class LocalLake:
@@ -29,7 +31,11 @@ class LocalLake:
         shutil.copyfile(self.root / key, target)
 
     def exists(self, key: str) -> bool:
-        return (self.root / key).is_file()
+        return self.modified(key) is not None
+
+    def modified(self, key: str) -> datetime | None:
+        file = self.root / key
+        return datetime.fromtimestamp(file.stat().st_mtime, timezone.utc) if file.is_file() else None
 
 
 class S3Lake:
@@ -57,14 +63,16 @@ class S3Lake:
         self.client.download_file(self.bucket, key, str(target))
 
     def exists(self, key: str) -> bool:
+        return self.modified(key) is not None
+
+    def modified(self, key: str) -> datetime | None:
         from botocore.exceptions import ClientError
 
         try:
-            self.client.head_object(Bucket=self.bucket, Key=key)
-            return True
+            return self.client.head_object(Bucket=self.bucket, Key=key)["LastModified"]
         except ClientError as error:
             if error.response["Error"]["Code"] in ("404", "NoSuchKey"):
-                return False
+                return None
             raise
 
 

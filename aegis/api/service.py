@@ -16,6 +16,7 @@ from aegis.api.observability import Metrics, cost_usd, trace_to_langfuse
 from aegis.api.store import Store, WrongState
 from aegis.config import Settings
 from aegis.contracts import IncidentEvent
+from aegis.lake import open_lake
 from aegis.repo import DbtRepo
 
 log = logging.getLogger(__name__)
@@ -27,6 +28,7 @@ class Service:
         self.store, self.metrics, self.repo = Store(settings), Metrics(), DbtRepo(settings.dbt_repo)
         self._worker: ThreadPoolExecutor | None = None
         self._busy, self._changed = 0, threading.Condition()
+        self._counted = (None, {})  # version of the warehouse file, rows per table
 
     def start(self, with_worker: bool = True) -> None:
         self.store.create_tables()
@@ -96,17 +98,37 @@ class Service:
             self.metrics.recovery.observe((row["resolved_at"] - row["created_at"]).total_seconds())
         return row
 
+    def _still_broken(self) -> bool:
+        """True when a problem was closed without a repair and no healthy run has finished since."""
+        unhealed = self.store.last_unhealed()
+        if unhealed is None:
+            return False
+        good = open_lake(self.settings.lake_url, self.settings).modified(warehouse.LAST_GOOD_KEY)
+        return good is None or good < unhealed
+
+    def _warehouse_version(self) -> tuple:
+        path = self.settings.warehouse_path
+        files = [f.stat() for f in (path, path.with_name(path.name + ".wal")) if f.exists()]
+        return tuple((f.st_mtime_ns, f.st_size) for f in files)
+
+    def _count_rows(self) -> dict[str, int]:
+        with warehouse.connect(self.settings.warehouse_path, read_only=True, wait_seconds=2) as con:
+            tables = con.execute("select table_schema, table_name from information_schema.tables"
+                                 " where table_schema in ('raw', 'staging', 'marts', 'quarantine') order by all").fetchall()
+            return {f"{s}.{t}": con.execute(f'select count(*) from "{s}"."{t}"').fetchone()[0] for s, t in tables}
+
     def pipeline_status(self) -> dict:
         """Row counts of every table, plus whether anything is currently broken."""
         open_incidents = self.store.open_count()
+        healthy = open_incidents == 0 and not self._still_broken()
         status = {"healthy": False, "open_incidents": open_incidents, "tables": {}, "note": ""}
         if not self.settings.warehouse_path.exists():
             return status | {"note": "The pipeline has not run yet"}
         try:
-            with warehouse.connect(self.settings.warehouse_path, read_only=True, wait_seconds=2) as con:
-                tables = con.execute("select table_schema, table_name from information_schema.tables"
-                                     " where table_schema in ('raw', 'staging', 'marts', 'quarantine') order by all").fetchall()
-                status["tables"] = {f"{s}.{t}": con.execute(f'select count(*) from "{s}"."{t}"').fetchone()[0] for s, t in tables}
+            version = self._warehouse_version()
+            if version != self._counted[0]:  # reading keeps the pipeline waiting, so do it only after a change
+                self._counted = version, self._count_rows()
+            status["tables"] = self._counted[1]
         except duckdb.IOException:
-            return status | {"healthy": open_incidents == 0, "note": "The pipeline is writing right now"}
-        return status | {"healthy": open_incidents == 0 and "marts.fct_orders" in status["tables"]}
+            return status | {"healthy": healthy, "note": "The pipeline is writing right now"}
+        return status | {"healthy": healthy and "marts.fct_orders" in status["tables"]}

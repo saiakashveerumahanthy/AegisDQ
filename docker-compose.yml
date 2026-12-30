@@ -64,7 +64,7 @@ services:
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
-    ports: ["127.0.0.1:8100:8000"]
+    ports: ["127.0.0.1:8100:8000", "127.0.0.1:8601:8000"]  # 8601 is the control panel's address
     depends_on:
       setup: {condition: service_completed_successfully}
     healthcheck:
@@ -88,13 +88,6 @@ services:
     command: dagster-daemon run -m aegis.pipeline.workspace
     depends_on:
       dagster-webserver: {condition: service_healthy}  # it creates Dagster's tables first
-      aegis-api: {condition: service_healthy}
-
-  aegis-ui:
-    <<: *app
-    command: streamlit run aegis/ui/app.py --server.address 0.0.0.0 --server.port 8501 --server.headless true --browser.gatherUsageStats false --browser.serverAddress 127.0.0.1 --client.toolbarMode viewer
-    ports: ["127.0.0.1:8601:8501"]
-    depends_on:
       aegis-api: {condition: service_healthy}
 
 volumes:

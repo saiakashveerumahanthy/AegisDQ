@@ -1,6 +1,7 @@
 """All reads and writes of incidents, patches and the audit log in Postgres."""
 
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from uuid import UUID
 
@@ -68,7 +69,9 @@ class Store:
 
     def list_incidents(self, limit: int = 100) -> list[dict]:
         with self._connect() as conn:
-            return conn.execute("select * from incidents order by created_at desc limit %s", [limit]).fetchall()
+            return conn.execute(
+                "select i.*, (select max(a.created_at) from audit_logs a where a.incident_id = i.incident_id and a.event = 'fix_ready')"
+                " as ready_at from incidents i order by i.created_at desc limit %s", [limit]).fetchall()
 
     def detail(self, incident_id: UUID) -> dict:
         with self._connect() as conn:
@@ -85,6 +88,12 @@ class Store:
     def open_count(self) -> int:
         with self._connect() as conn:
             return conn.execute(f"select count(*) as n from incidents where {_IS_OPEN}").fetchone()["n"]
+
+    def last_unhealed(self) -> datetime | None:
+        """When the newest incident arrived that was closed without a repair."""
+        with self._connect() as conn:
+            return conn.execute("select max(created_at) as at from incidents"
+                                " where status in ('REJECTED', 'NEEDS_HUMAN', 'HEAL_FAILED')").fetchone()["at"]
 
     def start_diagnosis(self, incident_id: UUID) -> IncidentEvent:
         with self._connect() as conn:

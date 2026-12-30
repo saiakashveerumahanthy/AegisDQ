@@ -17,6 +17,14 @@ and touches your car only after you say yes.
 Interactive versions: open [the workflow](docs/diagrams/aegisdq-workflow.html) or
 [the architecture](docs/diagrams/aegisdq-architecture.html) in a browser and click any box.
 
+## Watch it work
+
+![The control panel asking for approval](docs/panel.png)
+
+Open http://127.0.0.1:8601 and click one of the four "Break something" cards. The page tells the whole story live:
+the pipeline stops, AegisDQ writes a repair, tests it on a private copy, and asks you. Click **Approve the repair**
+and the pipeline heals. **Start fresh** puts everything back for the next show. No terminal is needed.
+
 ## Try it
 
 You need Docker Desktop. On Windows use `.\make`; on Mac or Linux use `make`.
@@ -31,7 +39,7 @@ You need Docker Desktop. On Windows use `.\make`; on Mac or Linux use `make`.
 | `.\make status` | Show table sizes and open problems |
 | `.\make down` | Stop everything. Your data is kept |
 
-After `.\make chaos-rename`, open the control panel, wait about 45 seconds, look at the fix and click **Approve & Merge**.
+The buttons on the control panel do the same as `run`, `chaos-...` and `reset`, so use whichever you like.
 
 | Page | Address |
 |---|---|
@@ -86,7 +94,7 @@ Tests need the Postgres container (`docker compose up -d postgres`). They use th
 | `aegis/pipeline` | Dagster assets, sensors and backfill |
 | `aegis/agent` | Healing agent, SQL safety check, sandbox |
 | `aegis/api` | Web service, incident tables, metrics |
-| `aegis/ui` | Control panel |
+| `aegis/ui` | Control panel: the page (`static`) and the story it tells (`story.py`) |
 | `dbt_project`, `soda` | Models with tests, and quality checks |
 
 Design decisions are in [docs/DESIGN.md](docs/DESIGN.md).
