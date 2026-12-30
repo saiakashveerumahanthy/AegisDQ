@@ -60,6 +60,7 @@ services:
     environment:
       <<: *env
       GROQ_API_KEY: ${GROQ_API_KEY:-}
+      AEGIS_LLM_MODEL: ${AEGIS_LLM_MODEL:-openai/gpt-oss-120b}
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
@@ -91,7 +92,7 @@ services:
 
   aegis-ui:
     <<: *app
-    command: streamlit run aegis/ui/app.py --server.address 0.0.0.0 --server.port 8501 --server.headless true --browser.gatherUsageStats false
+    command: streamlit run aegis/ui/app.py --server.address 0.0.0.0 --server.port 8501 --server.headless true --browser.gatherUsageStats false --browser.serverAddress 127.0.0.1 --client.toolbarMode viewer
     ports: ["127.0.0.1:8601:8501"]
     depends_on:
       aegis-api: {condition: service_healthy}

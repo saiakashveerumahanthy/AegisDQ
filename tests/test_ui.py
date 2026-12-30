@@ -77,3 +77,10 @@ def test_diff_marks_changes_and_escapes_html():
     html = side_by_side("a\nold\n", "a\nnew <script>\n")
     assert "&lt;script&gt;" in html and "<script>" not in html
     assert html.count('class="removed"') == 1 and html.count('class="added"') == 1
+
+
+def test_times_are_shown_in_the_viewers_time_zone():
+    from aegis.ui.times import short_time
+
+    assert short_time("2026-12-29T20:38:13+00:00", "Asia/Calcutta") == "30 Dec, 02:08:13"
+    assert short_time("2026-12-29T20:38:13+00:00", None)

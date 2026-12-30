@@ -36,6 +36,11 @@ def api(settings: Settings, method: str, path: str, body: dict | None = None):
 
 
 def break_it(settings: Settings, mode: str) -> str:
+    from aegis.lake import open_lake
+    from aegis.warehouse import LAST_GOOD_KEY
+
+    if not open_lake(settings.lake_url, settings).exists(LAST_GOOD_KEY):
+        raise SystemExit("There has been no healthy run yet to compare with. Run 'make run' first.")
     try:
         print(f"Broken on purpose: {inject(settings, mode)}.")
     except ChaosError as error:

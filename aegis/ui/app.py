@@ -10,6 +10,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # streamlit only adds this file's folder
 from aegis.config import Settings  # noqa: E402
 from aegis.ui.diff import side_by_side  # noqa: E402
+from aegis.ui.times import short_time  # noqa: E402
 
 API = Settings().api_url + "/api/v1"
 PROBLEMS = {"SCHEMA_DRIFT": "A column was renamed or removed", "TYPE_MISMATCH": "A column changed its type",
@@ -29,10 +30,6 @@ def call(method: str, path: str, body: dict | None = None):
     return httpx.request(method, API + path, json=body, timeout=60).raise_for_status().json()
 
 
-def short_time(value: str) -> str:
-    return datetime.fromisoformat(value).astimezone().strftime("%d %b, %H:%M:%S")
-
-
 def decide(incident_id: str, action: str, name: str) -> None:
     try:
         call("POST", f"/incidents/{incident_id}/{action}", {"approved_by": name or "local user"})
@@ -49,7 +46,7 @@ def show_health() -> None:
     elif status["note"]:
         st.info(status["note"])
     else:
-        st.error(f"**The pipeline needs attention.** Open problems: {status['open_incidents']}. The last good tables stay in use.")
+        st.error(f"**The pipeline needs attention.** Open problems: {status['open_incidents']}. The last good report tables stay in use.")
     tables = status["tables"]
     names = {"marts.fct_orders": "Orders", "marts.dim_customers": "Customers", "raw.payments": "Payments received",
              "quarantine.dead_letter_rows": "Rows in quarantine"}
@@ -81,7 +78,7 @@ def panel() -> None:
     if not incidents:
         st.write("No problems so far.")
         return
-    labels = {i["incident_id"]: f"{STATUS[i['status']]} | {PROBLEMS[i['error_type']]} in {i['asset_key']} | {short_time(i['created_at'])}"
+    labels = {i["incident_id"]: f"{STATUS[i['status']]} | {PROBLEMS[i['error_type']]} in {i['asset_key']} | {short_time(i['created_at'], st.context.timezone)}"
               for i in incidents}
     chosen = st.selectbox("Choose a problem", labels, format_func=labels.get, key="chosen")
     incident = call("GET", f"/incidents/{chosen}")
@@ -102,7 +99,7 @@ def panel() -> None:
         reject.button("Reject", on_click=decide, args=(chosen, "reject", name))
     with st.expander("History"):
         for entry in incident["audit"]:
-            st.write(f"{short_time(entry['created_at'])}: {STEPS.get(entry['event'], entry['event'])} ({entry['actor']})")
+            st.write(f"{short_time(entry['created_at'], st.context.timezone)}: {STEPS.get(entry['event'], entry['event'])} ({entry['actor']})")
     with st.expander("Technical details"):
         st.code(incident["error_log"], language=None)
         st.code(incident["failed_check_yaml"], language="yaml")
