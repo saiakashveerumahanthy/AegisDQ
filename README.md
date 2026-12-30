@@ -65,6 +65,7 @@ Anything else is marked **Needs a person**. AegisDQ does not guess.
 
 Without a key, built-in rules write the fixes. This is free and works offline. To let an AI model write them, copy
 `.env.example` to `.env`, add a free `GROQ_API_KEY`, and run `.\make up` again. The rules stay as the last try.
+The default model is Qwen 3.8 27B, chosen by test: see [MODEL_CHOICE.md](docs/MODEL_CHOICE.md).
 With a key, column names, a few sample rows and the model's SQL are sent to Groq. Names and email addresses are hidden first.
 
 ## Development

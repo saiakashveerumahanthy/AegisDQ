@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     dagster_port: int = 3300
 
     max_attempts: int = 3
-    llm_model: str = "openai/gpt-oss-120b"
+    llm_model: str = "qwen/qwen3.8-27b"  # best in tests/bench_models.py, 2026-12-30
     llm_usd_per_million_input: float = 0.0  # Groq free tier
     llm_usd_per_million_output: float = 0.0
     groq_api_key: str = Field("", validation_alias=AliasChoices("GROQ_API_KEY", "groq_api_key"))

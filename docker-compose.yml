@@ -60,7 +60,7 @@ services:
     environment:
       <<: *env
       GROQ_API_KEY: ${GROQ_API_KEY:-}
-      AEGIS_LLM_MODEL: ${AEGIS_LLM_MODEL:-openai/gpt-oss-120b}
+      AEGIS_LLM_MODEL: ${AEGIS_LLM_MODEL:-qwen/qwen3.8-27b}
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
