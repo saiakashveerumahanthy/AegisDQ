@@ -70,11 +70,11 @@ With a key, column names, a few sample rows and the model's SQL are sent to Groq
 
 ## Development
 
-The Python environment is kept outside OneDrive: `%USERPROFILE%\.venvs\aegisdq`.
+The Python environment is kept outside OneDrive, in your user folder: `.venvs\aegisdq`.
 
 ```powershell
-py -3.12 -m venv %USERPROFILE%\.venvs\aegisdq
-%USERPROFILE%\.venvs\aegisdq\Scripts\python.exe -m pip install -r requirements.lock.txt
+py -3.12 -m venv "$env:USERPROFILE\.venvs\aegisdq"
+& "$env:USERPROFILE\.venvs\aegisdq\Scripts\python.exe" -m pip install -r requirements.lock.txt
 .\make test
 ```
 
